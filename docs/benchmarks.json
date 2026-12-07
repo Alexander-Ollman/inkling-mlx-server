@@ -1,0 +1,86 @@
+{
+  "phase": "completed",
+  "matched": {
+    "4e/decode": {
+      "n": 26,
+      "passes": null,
+      "duration_s": 7.3077000000000005,
+      "decode_tps": 73.935,
+      "end_to_end_tps": 70.065,
+      "first_output_s": 0.39995,
+      "prompt_tokens": 43.0,
+      "completion_tokens": 512.0
+    },
+    "3e/decode": {
+      "n": 26,
+      "passes": null,
+      "duration_s": 7.3153500000000005,
+      "decode_tps": 73.91,
+      "end_to_end_tps": 69.99000000000001,
+      "first_output_s": 0.38085,
+      "prompt_tokens": 43.0,
+      "completion_tokens": 512.0
+    },
+    "4e/tool": {
+      "n": 26,
+      "passes": 26,
+      "duration_s": 1.37585,
+      "decode_tps": 81.94,
+      "end_to_end_tps": 54.510000000000005,
+      "first_output_s": 0.46904999999999997,
+      "prompt_tokens": 124.0,
+      "completion_tokens": 75.0
+    },
+    "3e/tool": {
+      "n": 26,
+      "passes": 26,
+      "duration_s": 1.2947,
+      "decode_tps": 85.08,
+      "end_to_end_tps": 54.84,
+      "first_output_s": 0.4749,
+      "prompt_tokens": 124.0,
+      "completion_tokens": 71.0
+    },
+    "4e/json": {
+      "n": 26,
+      "passes": 26,
+      "duration_s": 2.81585,
+      "decode_tps": 58.335,
+      "end_to_end_tps": 50.785,
+      "first_output_s": 0.3802,
+      "prompt_tokens": 35.0,
+      "completion_tokens": 143.0
+    },
+    "3e/json": {
+      "n": 26,
+      "passes": 26,
+      "duration_s": 2.37385,
+      "decode_tps": 55.545,
+      "end_to_end_tps": 47.18,
+      "first_output_s": 0.36985,
+      "prompt_tokens": 35.0,
+      "completion_tokens": 112.0
+    },
+    "4e/context": {
+      "n": 25,
+      "passes": 25,
+      "duration_s": 20.1119,
+      "decode_tps": 62.54,
+      "end_to_end_tps": 5.62,
+      "first_output_s": 18.4165,
+      "prompt_tokens": 12227,
+      "completion_tokens": 113
+    },
+    "3e/context": {
+      "n": 25,
+      "passes": 25,
+      "duration_s": 19.555,
+      "decode_tps": 62.28,
+      "end_to_end_tps": 4.19,
+      "first_output_s": 18.2331,
+      "prompt_tokens": 12227,
+      "completion_tokens": 82
+    }
+  },
+  "source": "samples.jsonl, original matched rounds 1\u201326 only"
+}

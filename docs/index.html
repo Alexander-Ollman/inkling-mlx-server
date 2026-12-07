@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serving Inkling 2 Mini on Apple Silicon</title>
+<meta name="description" content="A reproducible guide to serving multimodal Inkling 2 Mini with oMLX and DSpark, with paired M4 Max measurements.">
+<style>
+:root{color-scheme:light;--ink:#192d2c;--muted:#465d5b;--line:#bdcbc4;--paper:#f7f7ef;--accent:#006153}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 "Source Sans 3",system-ui,sans-serif}main,nav,footer{max-width:960px;margin:auto;padding:0 clamp(20px,5vw,64px)}nav{display:flex;justify-content:space-between;padding-top:20px;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:.9rem}a{color:var(--accent);text-underline-offset:.2em}header{margin:clamp(45px,8vw,90px) 0 40px}h1,h2{font-family:"Iowan Old Style",Georgia,serif;font-weight:500;line-height:1.06;letter-spacing:-.036em}h1{font-size:clamp(3rem,8vw,5.3rem);margin:.15em 0 .35em;max-width:16ch}header p{font-size:1.2rem;max-width:59ch}h2{font-size:clamp(2rem,4vw,2.8rem);margin:.7em 0 .4em}p{max-width:73ch}section{border-top:1px solid var(--line);padding:18px 0 28px}code,pre{font: .9em/1.55 ui-monospace,Menlo,monospace}pre{padding:20px;background:#162d2b;color:#e9f4e7;border-radius:5px;overflow:auto}pre code{font:inherit}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:.65em .5em;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}caption{text-align:left;color:var(--muted);padding:.3em 0}.small,footer{font-size:.9rem;color:var(--muted)}footer{padding-top:20px;padding-bottom:45px}a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+</style>
+</head><body>
+<nav aria-label="Resources"><a href="https://github.com/Alexander-Ollman/inkling-mlx-server">Server repository ↗</a><a href="#measurements">Measurements ↓</a></nav>
+<main>
+<header><h1>Serving Inkling 2 Mini on Apple Silicon</h1>
+<p>A local multimodal server for an M4 Max. With the bundled DSpark draft model, Inkling streamed a 512-token continuation at <strong>73.91 tokens per second</strong> across 26 warmed requests. A longer prompt tells a different story about how long you wait.</p>
+<p class="small">Test machine: Apple M4 Max · 128 GiB unified memory · oMLX 0.8.1</p></header>
+<section id="serve"><h2>Serve the model</h2>
+<p>Start with a native Apple Silicon terminal, macOS 15 or newer, Xcode Command Line Tools and <a href="https://docs.astral.sh/uv/">uv</a>. The launcher downloads a pinned oQ3e checkpoint, about 13.7 GB of weights including the draft and vision encoder. Allow additional disk space for the runtime and free unified memory for inference.</p>
+<pre><code>git clone https://github.com/Alexander-Ollman/inkling-mlx-server.git
+cd inkling-mlx-server
+./install.sh
+.venv/bin/python serve.py</code></pre>
+<p>Keep that terminal open. The installer checks the runtime wheel against its release checksum. The first completion loads Inkling. Look for <code>Inkling 2 DSpark drafter loaded</code> in the log. Press Ctrl-C to stop the server. If the weights are already on disk, supply their directory with <code>--snapshot</code>. Use <code>--port</code> if 8083 is occupied.</p>
+</section><section><h2>Connect a client</h2>
+<p>In an OpenAI-compatible client, set the base URL to <code>http://127.0.0.1:8083/v1</code> and select <code>Inkling-2-Mini-oQ3e-mtp</code>. The default endpoint is local to this Mac. From another terminal, confirm the ID and ask a question:</p>
+<pre><code>curl -fsS http://127.0.0.1:8083/v1/models
+curl -fsS http://127.0.0.1:8083/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Inkling-2-Mini-oQ3e-mtp","temperature":0,
+       "max_tokens":256,"messages":[
+       {"role":"user","content":"What is 27 times 6?"}]}'</code></pre>
+<p>For an image, send a user message whose <code>content</code> array has a <code>text</code> part and an <code>image_url</code> part with a base64 data URL. In the fresh-install check Inkling answered the arithmetic question with 162 and identified a solid red image correctly. For tools, send a <code>tools</code> array and inspect the returned <code>tool_calls</code> before executing anything.</p>
+</section><section><h2>Why this checkpoint</h2>
+<p>Inkling has 26.4 billion parameters, about 3.4 billion active per token. Its middle 12 layers run three times per token. The oQ3e checkpoint stores routed experts at 3 bits while keeping the vision encoder and DSpark draft in BF16. DSpark proposes blocks of tokens for the main model to verify. How many proposals are accepted depends on what the model is writing. <a href="https://huggingface.co/mlx-community/Inkling-2-Mini-oQ3e-mtp/tree/5552e32ec7a50fa8e9b0bfe2002aab72f8b78975">Pinned checkpoint and model card</a></p>
+<p>The oQ4e measured-code smoke illustrates the difference: the same interval-merging prompt ran at 49.68 decode tokens/s with drafting off and 73.00 with it on. That is one prompt. The paired measurements below answer a different question: which quantization to serve with drafting enabled on both?</p>
+</section><section id="measurements"><h2>What the Mac measured</h2>
+<p>Requests ran one at a time, at temperature zero, alternating model order by round. The decode prompt requested a count beginning at 201. Shorter tasks checked the exact tool arguments, a two-field JSON object and retrieval of an inventory code. Warm-ups were excluded.</p>
+<div class="scroll"><table><caption>Median over matched rounds, November 2026</caption><thead><tr><th scope="col">Workload</th><th scope="col">oQ3e</th><th scope="col">oQ4e</th><th scope="col">Runs each</th></tr></thead><tbody>
+<tr><td>512-token decode</td><td>73.91 tok/s</td><td>73.94 tok/s</td><td>26</td></tr>
+<tr><td>Tool call, complete response</td><td>1.29 s</td><td>1.38 s</td><td>26</td></tr>
+<tr><td>JSON, complete response</td><td>2.37 s</td><td>2.82 s</td><td>26</td></tr>
+<tr><td>12,227-token retrieval, first output</td><td>18.23 s</td><td>18.42 s</td><td>25</td></tr></tbody></table></div>
+<p>Both quantizations passed every tool, JSON and retrieval check in these matched rounds. oQ3e finished the JSON request sooner in part because it emitted fewer tokens (112 versus 143 median). The fixed-decode runs were effectively tied. That combination motivated the smaller oQ3e default here. These narrow checks say little about general coding accuracy. <a href="benchmarks.json">All measured medians and pass counts</a></p>
+<pre><code>.venv/bin/python benchmark.py --runs 3</code></pre>
+<p>The included benchmark measures the stream from the first output delta through the usage trailer. Decode rate uses completion tokens minus one over that interval. End-to-end rate includes prompt processing and transport. Reasoning tokens count toward generated output. On the historical oQ3e count, the end-to-end median was 69.99 tok/s. A fresh environment running the published launcher produced 78.88 decode tok/s on one warmed run; use several runs for comparison. <a href="verification.json">Fresh-launch sample</a></p>
+</section><section><h2>Context changes the wait</h2>
+<p>The server advertises 1,048,576 tokens of model context. On the 128 GiB test machine we verified a separate oQ4e request with 65,550 prompt tokens and two retrieval targets. Both answers were correct. The first output took about 110 seconds, and the full request took 116 seconds. The million-token limit was not tested. Prompt processing and the memory needed for the attention cache matter well before that limit.</p>
+<p>When profiling a local agent, record prompt length, first output, generated tokens and complete request time. Those four numbers explain why a short tool call feels immediate while a long document can spend most of its time waiting for the first token.</p>
+</section></main><footer><a href="https://github.com/Alexander-Ollman/inkling-mlx-server">Launcher and benchmark</a> · <a href="https://github.com/jundot/omlx/releases/tag/v0.8.1">oMLX release</a> · <a href="https://alexander-ollman.github.io/qwen4-on-apple-silicon/">Companion Qwen guide</a></footer></body></html>

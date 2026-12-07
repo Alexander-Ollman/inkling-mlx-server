@@ -1,0 +1,15 @@
+{
+  "model": "Inkling-2-Mini-oQ3e-mtp",
+  "samples": [
+    {
+      "prompt_tokens": 43,
+      "completion_tokens": 512,
+      "first_output_s": 0.5249,
+      "duration_s": 7.0034,
+      "decode_tps": 78.88,
+      "end_to_end_tps": 73.11,
+      "finish_reason": "length"
+    }
+  ],
+  "median_decode_tps": 78.88
+}
