@@ -4,6 +4,21 @@ Serve Inkling locally with image input, tool calls and an OpenAI-compatible chat
 
 **[Read the serving guide and measurements](https://alexander-ollman.github.io/inkling-mlx-server/)** · [Benchmark data](docs/benchmarks.json) · [Checkpoint](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ3e-mtp/tree/5552e32ec7a50fa8e9b0bfe2002aab72f8b78975)
 
+## Paste into your coding agent
+
+```text
+Serve Inkling 2 Mini with DSpark on this Apple Silicon Mac.
+Use https://github.com/Alexander-Ollman/inkling-mlx-server and follow its README.
+Reuse an existing checkout or clone the repo. Check prerequisites, run ./install.sh,
+and start .venv/bin/python serve.py in a persistent local session.
+Use --snapshot if the pinned oQ3e checkpoint is already on disk.
+Use loopback port 8083 if available, or choose a free port.
+
+Verify that GET /v1/models lists Inkling-2-Mini-oQ3e-mtp and that a real
+POST /v1/chat/completions request asking “What is 27 times 6?” answers 162.
+Leave the server running and give me the base URL, model ID, and stop command.
+```
+
 ## Start the server
 
 Use an Apple Silicon Mac running macOS 15 or newer, Xcode Command Line Tools (for Git/build tools), and [uv](https://docs.astral.sh/uv/). Allow space for the Python runtime and roughly 13.7 GB of model tensors. Runtime memory also depends on the prompt, images and generated tokens.

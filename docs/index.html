@@ -7,6 +7,7 @@
 <style>
 :root{color-scheme:light;--ink:#192d2c;--muted:#465d5b;--line:#bdcbc4;--paper:#f7f7ef;--accent:#006153}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 "Source Sans 3",system-ui,sans-serif}main,nav,footer{max-width:960px;margin:auto;padding:0 clamp(20px,5vw,64px)}nav{display:flex;justify-content:space-between;padding-top:20px;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:.9rem}a{color:var(--accent);text-underline-offset:.2em}header{margin:clamp(45px,8vw,90px) 0 40px}h1,h2{font-family:"Iowan Old Style",Georgia,serif;font-weight:500;line-height:1.06;letter-spacing:-.036em}h1{font-size:clamp(3rem,8vw,5.3rem);margin:.15em 0 .35em;max-width:16ch}header p{font-size:1.2rem;max-width:59ch}h2{font-size:clamp(2rem,4vw,2.8rem);margin:.7em 0 .4em}p{max-width:73ch}section{border-top:1px solid var(--line);padding:18px 0 28px}code,pre{font: .9em/1.55 ui-monospace,Menlo,monospace}pre{padding:20px;background:#162d2b;color:#e9f4e7;border-radius:5px;overflow:auto}pre code{font:inherit}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:.65em .5em;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}caption{text-align:left;color:var(--muted);padding:.3em 0}.small,footer{font-size:.9rem;color:var(--muted)}footer{padding-top:20px;padding-bottom:45px}a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#agent-prompt{white-space:pre-wrap;overflow-wrap:anywhere}#copy-prompt{font:inherit;color:var(--accent);background:transparent;border:1px solid currentColor;border-radius:5px;padding:.3em .85em;cursor:pointer}
 </style>
 </head><body>
 <nav aria-label="Resources"><a href="https://github.com/Alexander-Ollman/inkling-mlx-server">Server repository ↗</a><a href="#measurements">Measurements ↓</a></nav>
@@ -14,6 +15,34 @@
 <header><h1>Serving Inkling 2 Mini on Apple Silicon</h1>
 <p>A local multimodal server for an M4 Max. With the bundled DSpark draft model, Inkling streamed a 512-token continuation at <strong>73.91 tokens per second</strong> across 26 warmed requests. A longer prompt tells a different story about how long you wait.</p>
 <p class="small">Test machine: Apple M4 Max · 128 GiB unified memory · oMLX 0.8.1</p></header>
+<section id="coding-agent"><h2>Paste into your coding agent</h2>
+<button id="copy-prompt" type="button" hidden>Copy prompt</button> <span id="copy-status" role="status"></span>
+<pre id="agent-prompt"><code>Serve Inkling 2 Mini with DSpark on this Apple Silicon Mac.
+Use https://github.com/Alexander-Ollman/inkling-mlx-server and follow its README.
+Reuse an existing checkout or clone the repo. Check prerequisites, run ./install.sh,
+and start .venv/bin/python serve.py in a persistent local session.
+Use --snapshot if the pinned oQ3e checkpoint is already on disk.
+Use loopback port 8083 if available, or choose a free port.
+
+Verify that GET /v1/models lists Inkling-2-Mini-oQ3e-mtp and that a real
+POST /v1/chat/completions request asking “What is 27 times 6?” answers 162.
+Leave the server running and give me the base URL, model ID, and stop command.</code></pre>
+</section>
+<script>
+const copyButton = document.getElementById('copy-prompt');
+if (navigator.clipboard) {
+  copyButton.hidden = false;
+  copyButton.addEventListener('click', async () => {
+    const status = document.getElementById('copy-status');
+    try {
+      await navigator.clipboard.writeText(document.getElementById('agent-prompt').textContent);
+      status.textContent = 'Copied.';
+    } catch {
+      status.textContent = 'Select the prompt and copy it manually.';
+    }
+  });
+}
+</script>
 <section id="serve"><h2>Serve the model</h2>
 <p>Start with a native Apple Silicon terminal, macOS 15 or newer, Xcode Command Line Tools and <a href="https://docs.astral.sh/uv/">uv</a>. The launcher downloads a pinned oQ3e checkpoint, about 13.7 GB of weights including the draft and vision encoder. Allow additional disk space for the runtime and free unified memory for inference.</p>
 <pre><code>git clone https://github.com/Alexander-Ollman/inkling-mlx-server.git
